@@ -1,23 +1,21 @@
 import type { CaseStudy } from "@/app/components/project/types";
 import { Bullets, Eq, Figure, FigureGrid, P, Placeholder, Specs, Stats, Table } from "@/app/components/project/blocks";
-import concept from "@/assets/projects/robot-arm/concept.webp";
 import workspace from "@/assets/projects/robot-arm/workspace.webp";
 import armModel from "@/assets/projects/robot-arm/arm-model.webp";
 import jointConcepts from "@/assets/projects/robot-arm/joint-concepts.webp";
-import cadWk11 from "@/assets/projects/robot-arm/cad-wk11.webp";
-import feaFbd from "@/assets/projects/robot-arm/fea-fbd.webp";
-import feaStress from "@/assets/projects/robot-arm/fea-stress.webp";
-import feaDeflection from "@/assets/projects/robot-arm/fea-deflection.webp";
+import armCad from "@/assets/projects/robot-arm/3D-scanning_robotic-arm.png";
+import ansysStress from "@/assets/projects/robot-arm/ansys-stress.webp";
 import topoptSetup from "@/assets/projects/robot-arm/topopt-setup.webp";
 import topoptResult from "@/assets/projects/robot-arm/topopt-result.webp";
 import cameraMount from "@/assets/projects/robot-arm/camera-mount.webp";
 import fov from "@/assets/projects/robot-arm/fov.webp";
 import cleat from "@/assets/projects/robot-arm/cleat.webp";
 import scanApp from "@/assets/projects/robot-arm/scan-app.webp";
-import fusionPipeline from "@/assets/projects/robot-arm/fusion-pipeline.webp";
+import fusionStages from "@/assets/projects/robot-arm/fusion-stages.webp";
 import poseSetup from "@/assets/projects/robot-arm/pose-setup.webp";
 import bunny from "@/assets/projects/robot-arm/bunny.webp";
 import crossSection from "@/assets/projects/robot-arm/cross-section.webp";
+import electronics from "@/assets/projects/robot-arm/electronics.webp";
 import softwareFlow from "@/assets/projects/robot-arm/software-flow.webp";
 import dh from "@/assets/projects/robot-arm/dh.webp";
 import ik from "@/assets/projects/robot-arm/ik.webp";
@@ -80,13 +78,6 @@ export const robotArm: CaseStudy = {
                 Systems Laboratory, wanted to know how much of that capability an affordable system can
                 deliver.
               </P>
-              <Figure
-                src={concept}
-                alt="Sketch of the arm holding a camera above a 300 mm cube, with working distance D and horizontal reach R"
-                caption="Concept: the arm holds the camera at working distance D over a 300 mm part envelope, at a horizontal reach R ≥ 500 mm."
-                aspect="4 / 3"
-                scale={88}
-              />
             </>
           ),
         },
@@ -296,97 +287,104 @@ export const robotArm: CaseStudy = {
                 housings and base.
               </P>
               <Figure
-                src={cadWk11}
-                alt="CAD of the arm with twin aluminum link plates and lightening slots"
-                caption="Current CAD: twin-plate upper arm with plate supports, added lugs and lightening slots."
+                src={armCad}
+                alt="CAD render of the arm: twin aluminum upper-arm plates with lightening slots, steppers at the base and shoulder, and the camera at the wrist"
+                caption="Current CAD: twin-plate upper arm with cross-members and lightening slots."
                 aspect="4 / 3"
                 scale={86}
               />
               <P>
-                For FEA, each component's weight was lumped at its centroid with the arm horizontal at
-                full extension, the worst case for bending:
+                The structural check had two jobs: confirm that no part yields, and confirm the arm is
+                stiff enough to hold the camera where the kinematics think it is. With no payload beyond
+                the camera, the arm's own weight is the dominant load, and its moment is largest about
+                the shoulder (J2), which carries everything outboard of it:
               </P>
-              <Table
-                numeric
-                head={["Load", "Weight (N)", "Distance from J2 (mm)"]}
-                rows={[
-                  ["Base (J1, fixed)", "54.4", "−112"],
-                  ["Shoulder, W0 (J2)", "45.8", "−12"],
-                  ["Upper arm, W1 (J3)", "17.9", "244"],
-                  ["Elbow (J4)", "6.3", "614"],
-                  ["Forearm, W2 (J4)", "9.3", "682"],
-                  ["Wrist, W3 (J5)", "5.2", "810"],
-                  ["Camera, Wc (J6)", "7.8", "909"],
-                  ["Total", "146.6", ""],
-                ]}
-              />
-              <P>
-                The loads outboard of the shoulder sum to a static moment of Σ<i>W</i>·<i>d</i> ≈ 25.9 N·m
-                about J2, which is the torque its actuator must hold before any dynamic load. The model
-                bonds all contacts, treats bearings as solid rings, models PLA as solid and isotropic with
-                a layer knockdown, and fixes the base without bolt preload.
-              </P>
-              <FigureGrid
-                items={[
-                  { src: feaFbd, alt: "Free-body diagram of the arm loads" },
-                  { src: feaStress, alt: "Von Mises stress plot of the arm" },
-                ]}
-                caption="Left: free-body diagram of the lumped loads. Right: von Mises stress at full extension."
-              />
               <Eq
                 where={
                   <>
-                    Margin of safety at a design factor of 2.0; negative means the part fails the
-                    criterion.
+                    <i>m</i>
+                    <sub>i</sub> the mass of each body outboard of J2 and <i>x</i>
+                    <sub>i</sub> the horizontal distance from the J2 axis to its center of mass.
                   </>
                 }
               >
+                <i>M</i>
+                <sub>J2</sub> = <i>g</i> Σ <i>m</i>
+                <sub>i</sub> <i>x</i>
+                <sub>i</sub>
+              </Eq>
+              <P>
+                Every <i>x</i>
+                <sub>i</sub> is largest with the arm horizontal and fully extended, so that pose is the
+                worst case for both stress and deflection. We solved it in Ansys Mechanical alongside the
+                dynamic poses the arm moves through while scanning:
+              </P>
+              <Specs
+                rows={[
+                  ["Analysis", "Static structural, Ansys Mechanical"],
+                  ["Model", "Full assembly, base to camera"],
+                  ["Support", "Fixed at the base, where it bolts to the table"],
+                  ["Load", "Standard gravity on every body, at the dynamic poses and fully extended"],
+                  ["Materials", "6061-T6 plates (σy 275 MPa); steel motor shaft (σy 250 MPa); printed PLA shafts (σy 25 MPa, knocked down for layer adhesion)"],
+                  ["Mesh", "Tetrahedral, refined on the aluminum plates"],
+                  ["Outputs", "Von Mises stress against yield; total deformation at the camera tip"],
+                ]}
+              />
+              <P>
+                Two simplifications bound the results. A fixed support is stiffer than real bolts on a
+                real table, so the predicted deflection is a lower bound. And a static solve leaves out
+                the inertial loads of accelerating the arm, so margins are taken at a design factor of
+                2.0, above the 1.5 the specification requires.
+              </P>
+              <Figure
+                src={ansysStress}
+                alt="Ansys von Mises stress plot of the full arm, peaking at 11.1 MPa near the J2 joint"
+                caption="Von Mises stress under the dynamic load case in Ansys; peak 11.1 MPa."
+                aspect="1800 / 978"
+                natural
+              />
+              <Eq where="Margin of safety at a design factor of 2.0; negative means the part fails the criterion.">
                 <i>MS</i> = <i>σ</i>
                 <sub>y</sub> / (<i>FoS</i> · <i>σ</i>) − 1
               </Eq>
               <Table
                 numeric
-                head={["Part", "σ, 1g (MPa)", "MS, 1g", "σ, 2g (MPa)", "MS, 2g"]}
+                head={["Part", "σ (MPa)", "σy (MPa)", "MS"]}
                 rows={[
-                  ["Link plates (6061, σy 275 MPa)", "64.0", "+1.15", "128.0", "+0.07"],
-                  ["Plates at joint hubs", "191.3", "−0.28", "382.6", "−0.64"],
-                  ["PLA parts (σy 25 MPa)", "3.4", "+2.68", "6.8", "+0.84"],
-                  ["Forearm and wrist brackets", "3.0", "+44.83", "", ""],
+                  ["J2 keyed plates", "5.75", "275.00", "+22.91"],
+                  ["J2 motor shaft", "11.10", "250.00", "+10.28"],
+                  ["J2 shaft", "2.52", "25.00", "+3.96"],
+                  ["J3 shaft", "0.87", "25.00", "+13.37"],
+                  ["Segment plate", "8.58", "275.00", "+15.03"],
                 ]}
+                caption="Dynamic load case, design factor 2.0."
               />
               <P>
-                The plates pass even at 2g. The joint hubs don't: stress concentrates where joint torque
-                enters the plate, leaving negative margin at 1g. Hub stress is the open item; the current
-                iteration adds lugs, with their geometry and count still being tuned. An
-                earlier iteration predicted 0.97 mm of static sag at the camera at full extension.
-                Gravity sag repeats, so the kinematics can compensate for it, but it shows how little
-                stiffness margin there is at this reach.
+                Every part clears the design factor, most by an order of magnitude. Peak stress, 11.1 MPa,
+                is in the J2 motor shaft; the lowest margin, +3.96, is on the printed J2 shaft, the weakest
+                material in the set. With margins this large, stiffness is the real
+                constraint: under the same load the camera tip deflects 0.89 mm, 0.11% of the 0.80 m
+                workspace radius. That sag repeats every time the arm reaches a given pose, so it costs
+                accuracy rather than repeatability, and the kinematics can compensate for it.
               </P>
-              <Figure
-                src={feaDeflection}
-                alt="Displacement plot showing 0.968 mm maximum deflection at the camera"
-                caption="Earlier iteration: 0.968 mm maximum static deflection, at the camera."
-                aspect="1800 / 836"
-                natural
-              />
               <P>
                 Mass at the end of a long arm costs both torque and deflection, so we ran a shape
-                optimization on the link plate under its joint loads (4 mm mesh, 75% mass target). It
-                kept the load paths around the bearing bores and mounting holes and cleared the
+                optimization on the 6061 aluminum segment plate under its joint loads (4 mm mesh, 75% mass
+                target). It kept the load paths around the bearing bores and mounting holes and cleared the
                 low-stress spans between them, cutting plate mass 25%, from 0.306 to 0.230 kg. The result
                 was translated into slots the waterjet can cut.
               </P>
               <Figure
                 src={topoptSetup}
-                alt="Topology optimization setup on the link plate with loads and constraints"
+                alt="Topology optimization setup on the segment plate with loads and constraints"
                 aspect="1632 / 275"
                 natural
                 inset={12}
               />
               <Figure
                 src={topoptResult}
-                alt="Topology optimization result on the link plate"
-                caption="Link plate shape optimization: loads and keep-out regions (top), and the material the optimizer kept (bottom, red)."
+                alt="Topology optimization result on the segment plate"
+                caption="Segment plate shape optimization: loads and keep-out regions (top), and the material the optimizer kept (bottom, red)."
                 aspect="1800 / 295"
                 natural
                 inset={12}
@@ -491,6 +489,11 @@ export const robotArm: CaseStudy = {
           body: (
             <>
               <P>
+                The fusion software merges the point clouds from every arm pose into one 3D model. It runs
+                in a local Python app that ties together LUCID's Arena SDK, OpenCV and Open3D for live
+                viewing, capture and processing.
+              </P>
+              <P>
                 Each capture lands in its own camera frame. The software places it in the robot's base
                 frame by chaining two transforms: forward kinematics gives the end-effector pose from the
                 joint angles, and a one-time hand-eye calibration in OpenCV gives the camera's pose on the
@@ -507,20 +510,21 @@ export const robotArm: CaseStudy = {
                 point) refines each alignment. ICP only converges from a good initial guess, which is
                 exactly what the kinematic pose supplies, so each method covers the other's weakness.
               </P>
+              <P>On real captures the pipeline runs in five stages:</P>
               <Figure
-                src={fusionPipeline}
-                alt="Fusion pipeline: load, preprocess, pose-based initialization, pairwise registration, pose graph optimization, merge"
-                caption="The Open3D fusion pipeline."
-                aspect="1800 / 698"
+                src={fusionStages}
+                alt="Point clouds at each fusion stage: raw captures, pose alignment, workspace crop, ICP and the fused model"
+                caption="The fusion pipeline on real captures of a test part."
+                aspect="1800 / 482"
                 natural
-                inset={8}
               />
               <Bullets
                 items={[
-                  "Preprocess: crop to the region of interest, remove the turntable plane and outliers, downsample, estimate normals.",
-                  "Register: run ICP between overlapping neighbors and reject low-overlap pairs.",
-                  "Optimize: a pose graph links the last view back to the first and solves every pose at once, spreading accumulated drift across the scan instead of letting it pile up at the seam.",
-                  "Merge: concatenate the aligned views and remove duplicate points.",
+                  "Raw captures: each view arrives in its own camera frame, along with the turntable and background.",
+                  "Pose alignment: forward kinematics and the hand-eye transform place every view in the base frame.",
+                  "Workspace crop: points outside the scan volume, the turntable plane and outliers are removed; the clouds are downsampled and their normals estimated.",
+                  "ICP: overlapping neighbors are registered pairwise, rejecting low-overlap pairs, and a pose graph linking the last view back to the first solves every pose at once, spreading drift across the scan instead of letting it pile up at the seam.",
+                  "Fusion: the aligned views are merged and duplicate points removed.",
                 ]}
               />
               <P>
@@ -573,8 +577,7 @@ export const robotArm: CaseStudy = {
         <>
           <P>
             Python on the host laptop coordinates each scan: it moves the arm and turntable, waits for
-            both to settle, triggers a capture and pairs the frame with its pose. It commands a Teensy
-            4.1 running C++ motor-control firmware, following the AR4's electronics architecture.
+            both to settle, triggers a capture and pairs the frame with its pose.
           </P>
           <Figure
             src={softwareFlow}
@@ -583,6 +586,26 @@ export const robotArm: CaseStudy = {
             aspect="1315 / 484"
             natural
             inset={8}
+          />
+          <P>
+            The laptop drives the two actuator types over separate paths: the J1 and J2 steppers through
+            a Teensy 4.1 running C++ firmware and a driver per motor, and the J3–J6 servos directly over
+            a CAN bus. Each move follows the same chain:
+          </P>
+          <Bullets
+            items={[
+              "Target positions are set by the desired scanning angles.",
+              "Inverse kinematics, built on the arm's dimensions, converts each target into the joint angles needed to reach it.",
+              "The laptop sends those angles to the servos and stepper motors.",
+              "Tuning is based on the motor and servo encoder values and positioning.",
+            ]}
+          />
+          <Figure
+            src={electronics}
+            alt="Control architecture: target position to inverse kinematics to joint angles to the laptop, which drives J3–J6 servos over CAN bus and J1–J2 steppers through a Teensy 4.1 and drivers"
+            caption="Control and electronics architecture."
+            aspect="1587 / 569"
+            natural
           />
           <P>
             The kinematics start from Denavit–Hartenberg frames. Symbolic forward kinematics gives the
