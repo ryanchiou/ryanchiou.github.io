@@ -33,8 +33,18 @@ export const robotArm: CaseStudy = {
   tile: "scanning-robot",
   skills: ["CAD", "FEA", "Point Cloud Fusion"],
   facts: [
-    { label: "Role", value: "Arm & camera end-effector design, scan software" },
-    { label: "Team", value: "5 engineers, ME 470 senior design" },
+    { label: "Role", value: "Robotics Engineer, Structures & Software Integration" },
+    {
+      label: "Team",
+      value: "5 engineers, ME 470 senior design",
+      // Add a role to each, e.g. { name: "Tim Chen", role: "Controls" }.
+      members: [
+        { name: "Tim Chen" },
+        { name: "David Lee" },
+        { name: "Jacob Painter" },
+        { name: "Alanna Ping" },
+      ],
+    },
     { label: "Sponsor", value: "UIUC IMTS Laboratory" },
     { label: "Timeline", value: "Fall 2026" },
   ],

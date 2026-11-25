@@ -149,10 +149,22 @@ function Header({ study, tile }: { study: CaseStudy; tile?: Tile }) {
 
       {!!study.facts?.length && (
         <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
-          {study.facts.map(({ label, value }) => (
+          {study.facts.map(({ label, value, members }) => (
             <div key={label}>
               <dt className="font-sans text-[12px] text-meta">{label}</dt>
               <dd className="mt-1 font-sans text-[14px] text-ink">{value}</dd>
+              {!!members?.length && (
+                <dd>
+                  <ul className="mt-3 space-y-1.5 font-sans">
+                    {members.map(({ name, role }) => (
+                      <li key={name} className="text-[14px] leading-snug text-ink">
+                        {name}
+                        {role && <span className="block text-[12px] text-meta">{role}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              )}
             </div>
           ))}
         </dl>

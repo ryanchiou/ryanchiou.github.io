@@ -22,8 +22,9 @@ export type CaseStudy = {
   tile: string;
   /** Skills, shown as chips under the title. */
   skills?: string[];
-  /** Label/value columns under the title, e.g. Role, Timeline, Team. */
-  facts?: { label: string; value: string }[];
+  /** Label/value columns under the title, e.g. Role, Timeline, Team.
+      `members` lists people under the value, each with an optional role. */
+  facts?: { label: string; value: string; members?: { name: string; role?: string }[] }[];
   /** Hero tweaks. `src`/`alt` swap in different art from the tile's; `scale`
       sizes the art as a % of the panel (default 78). */
   hero?: { src?: string; alt?: string; scale?: number };
