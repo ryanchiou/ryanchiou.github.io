@@ -1,5 +1,5 @@
 import type { CaseStudy } from "@/app/components/project/types";
-import { Bullets, Eq, Figure, FigureGrid, P, Placeholder, Specs, Stats, Table } from "@/app/components/project/blocks";
+import { Bullets, Eq, Figure, FigureGrid, P, Specs, Stats, Table, Video } from "@/app/components/project/blocks";
 import workspace from "@/assets/projects/robot-arm/workspace.webp";
 import armModel from "@/assets/projects/robot-arm/arm-model.webp";
 import jointConcepts from "@/assets/projects/robot-arm/joint-concepts.webp";
@@ -22,6 +22,14 @@ import ik from "@/assets/projects/robot-arm/ik.webp";
 import scanViews from "@/assets/projects/robot-arm/scan-views.webp";
 import scanFused from "@/assets/projects/robot-arm/scan-fused.webp";
 import turntableTest from "@/assets/projects/robot-arm/turntable-test.webp";
+import gyroidPrint from "@/assets/projects/robot-arm/gyroid-print.webp";
+import gyroidFused from "@/assets/projects/robot-arm/gyroid-fused.webp";
+import gyroidRotation from "@/assets/projects/robot-arm/gyroid-rotation.mp4";
+import gyroidPoster from "@/assets/projects/robot-arm/gyroid-rotation-poster.webp";
+import scanCube from "@/assets/projects/robot-arm/scan-cube.webp";
+import scanGyroid from "@/assets/projects/robot-arm/scan-gyroid.webp";
+import penTest from "@/assets/projects/robot-arm/pen-test.webp";
+import penTestMark from "@/assets/projects/robot-arm/pen-test-mark.webp";
 
 // 3D Scanning Robotic Arm (ME 470 senior design, Fall 2026). Sources: the
 // revised proposal report and the weekly update decks. To write a section,
@@ -334,7 +342,7 @@ export const robotArm: CaseStudy = {
                   ["Analysis", "Static structural, Ansys Mechanical"],
                   ["Model", "Full assembly, base to camera"],
                   ["Support", "Fixed at the base, where it bolts to the table"],
-                  ["Load", "Standard gravity on every body, at the dynamic poses and fully extended"],
+                  ["Load", "Standard gravity on every body, at the dynamic poses and fully extended; stresses then scaled to 2g"],
                   ["Materials", "6061-T6 plates (σy 275 MPa); steel motor shaft (σy 250 MPa); printed PLA shafts (σy 25 MPa, knocked down for layer adhesion)"],
                   ["Mesh", "Tetrahedral, refined on the aluminum plates"],
                   ["Outputs", "Von Mises stress against yield; total deformation at the camera tip"],
@@ -343,17 +351,17 @@ export const robotArm: CaseStudy = {
               <P>
                 Two simplifications bound the results. A fixed support is stiffer than real bolts on a
                 real table, so the predicted deflection is a lower bound. And a static solve leaves out
-                the inertial loads of accelerating the arm, so margins are taken at a design factor of
-                2.0, above the 1.5 the specification requires.
+                the inertial loads of accelerating the arm, so the 1g stresses are doubled to a 2g
+                equivalent before margins are taken at the specified factor of safety of 1.5.
               </P>
               <Figure
                 src={ansysStress}
                 alt="Ansys von Mises stress plot of the full arm, peaking at 11.1 MPa near the J2 joint"
-                caption="Von Mises stress under the dynamic load case in Ansys; peak 11.1 MPa."
+                caption="Von Mises stress at 1g in Ansys; the 11.1 MPa peak scales to 22.2 MPa at 2g."
                 aspect="1800 / 978"
                 natural
               />
-              <Eq where="Margin of safety at a design factor of 2.0; negative means the part fails the criterion.">
+              <Eq where="Margin of safety at a factor of safety of 1.5, on the 2g stress; negative means the part fails the criterion.">
                 <i>MS</i> = <i>σ</i>
                 <sub>y</sub> / (<i>FoS</i> · <i>σ</i>) − 1
               </Eq>
@@ -361,19 +369,20 @@ export const robotArm: CaseStudy = {
                 numeric
                 head={["Part", "σ (MPa)", "σy (MPa)", "MS"]}
                 rows={[
-                  ["J2 keyed plates", "5.75", "275.00", "+22.91"],
-                  ["J2 motor shaft", "11.10", "250.00", "+10.28"],
-                  ["J2 shaft", "2.52", "25.00", "+3.96"],
-                  ["J3 shaft", "0.87", "25.00", "+13.37"],
-                  ["Segment plate", "8.58", "275.00", "+15.03"],
+                  ["J2 keyed plates", "11.50", "275.00", "+14.94"],
+                  ["J2 motor shaft", "22.20", "250.00", "+6.51"],
+                  ["J2 shaft", "5.04", "25.00", "+2.31"],
+                  ["J3 shaft", "1.74", "25.00", "+8.58"],
+                  ["Segment plate, left", "12.56", "275.00", "+13.60"],
+                  ["Segment plate, right", "17.16", "275.00", "+9.68"],
                 ]}
-                caption="Dynamic load case, design factor 2.0."
+                caption="Scaled 2g dynamic load, factor of safety 1.5."
               />
               <P>
-                Every part clears the design factor, most by an order of magnitude. Peak stress, 11.1 MPa,
-                is in the J2 motor shaft; the lowest margin, +3.96, is on the printed J2 shaft, the weakest
+                Every part clears the factor of safety with a wide margin, even at 2g. Peak stress, 22.2 MPa,
+                is in the J2 motor shaft; the lowest margin, +2.31, is on the printed J2 shaft, the weakest
                 material in the set. With margins this large, stiffness is the real
-                constraint: under the same load the camera tip deflects 0.89 mm, 0.11% of the 0.80 m
+                constraint: under gravity the camera tip deflects 0.89 mm, 0.11% of the 0.80 m
                 workspace radius. That sag repeats every time the arm reaches a given pose, so it costs
                 accuracy rather than repeatability, and the kinematics can compensate for it.
               </P>
@@ -658,13 +667,61 @@ export const robotArm: CaseStudy = {
             System validation tests the assembled scanner end to end against its specification: the arm,
             camera, turntable and fusion software scanning a part together.
           </P>
-          {/* TODO: the Baby Yoda study goes here. */}
-          <Placeholder />
+          <Table
+            head={["Parameter", "Target", "Achieved"]}
+            rows={[
+              ["Reach", "Maximize", "37 in. (0.94 m)"],
+              ["Repeatability", "≤ 1 mm", "≤ 1 mm"],
+              ["Cost, camera excluded", "≤ $2,000", "$1,540"],
+            ]}
+          />
           <P>
-            Arm-level tests run after assembly, ahead of the November 17 trade show. Repeatability follows
-            ISO 9283: the arm returns to each of 5 poses 30 times with the camera installed, at operating
-            speed, and repeatability is the mean scatter about the poses' barycenter plus three standard
-            deviations:
+            The arm met all three targets, with $460 of the budget unspent. For comparison, industrial
+            six-axis arms of similar size cost over $10,000, and kit arms at a similar price reach about
+            2 ft.
+          </P>
+          <P>
+            The end-to-end test part was a 3D-printed gyroid, chosen because it is hard to scan: its
+            curved walls occlude each other and its through-holes are only visible from a few angles.
+            For these scans the pipeline crops each view to the part and brings the views' centroids
+            together after pose alignment, which hands ICP a closer starting point.
+          </P>
+          <FigureGrid
+            items={[
+              { src: gyroidPrint, alt: "3D-printed gyroid test part" },
+              { src: gyroidFused, alt: "Fused point cloud of the gyroid, with its curved walls and through-holes resolved" },
+            ]}
+            aspect="1 / 1"
+            scale={88}
+            caption="The printed gyroid and its fused point cloud."
+          />
+          <Video
+            src={gyroidRotation}
+            poster={gyroidPoster}
+            label="The fused gyroid point cloud rotating through 360 degrees"
+            caption="The fused gyroid cloud through a full rotation."
+          />
+          <P>
+            Dimensions measured on the fused clouds agree with the physical parts to about 0.25 mm: a
+            flat reference block scanned at 74.25 mm against roughly 74 mm, and the gyroid at 51.00 mm
+            against roughly 50.8 mm.
+          </P>
+          <FigureGrid
+            items={[
+              { src: scanCube, alt: "Point cloud of a flat reference block with a 74.25 mm width measurement" },
+              { src: scanGyroid, alt: "Point cloud of the gyroid with a 51.00 mm width measurement" },
+            ]}
+            aspect="618 / 548"
+            fill
+            caption="Width measured on the scans: 74.25 mm on the block, 51.00 mm on the gyroid."
+          />
+          {/* TODO: the Baby Yoda study goes here. */}
+          <P>
+            Arm repeatability was checked with a marker clamped to the end effector: the arm moved away
+            and returned to the same pose repeatedly, and the marks on grid paper stayed within 1 mm of
+            each other. The specification defines the formal measure per ISO 9283: the arm returns to
+            each of 5 poses 30 times with the camera installed, at operating speed, and repeatability is
+            the mean scatter about the poses' barycenter plus three standard deviations:
           </P>
           <Eq
             where={
@@ -678,13 +735,14 @@ export const robotArm: CaseStudy = {
             <i>RP</i> = <span className="overline">l</span> + 3<i>S</i>
             <sub>l</sub>
           </Eq>
-          <Specs
-            rows={[
-              ["Pose repeatability", "ISO 9283, 5 poses × 30 cycles, RP ≤ 1.0 mm"],
-              ["Dimensional accuracy", "Scan vs. calipers, within ±1.0 mm"],
-              ["Surface accuracy", "Scan vs. reference laser scan, ≥ 85% of points within ±1.0 mm"],
-              ["Reporting", "GD&T characteristics with defined datums and tolerances"],
+          <FigureGrid
+            items={[
+              { src: penTest, alt: "Marker clamped to the arm's end effector above grid paper" },
+              { src: penTestMark, alt: "Overlapping marker dots on grid paper after repeated returns to one pose" },
             ]}
+            aspect="4 / 3"
+            fill
+            caption="Repeatability check: a marker on the end effector returns to the same point."
           />
         </>
       ),

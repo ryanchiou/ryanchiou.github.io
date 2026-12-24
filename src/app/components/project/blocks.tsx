@@ -189,6 +189,46 @@ export function Figure({
   );
 }
 
+/** A short silent clip that loops like a GIF, on a white panel. */
+export function Video({
+  src,
+  poster,
+  label,
+  caption,
+  aspect = "1 / 1",
+  width = 60,
+}: {
+  src: string;
+  poster?: string;
+  /** What the clip shows, for screen readers. */
+  label: string;
+  caption?: ReactNode;
+  aspect?: string;
+  /** Clip width as a % of the panel. */
+  width?: number;
+}) {
+  return (
+    <figure className="my-10 first:mt-0 last:mb-0">
+      <div className="flex justify-center overflow-hidden rounded-sm bg-white">
+        <video
+          src={src}
+          poster={poster}
+          aria-label={label}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="block h-auto max-sm:!w-full"
+          style={{ width: `${width}%`, aspectRatio: aspect }}
+        />
+      </div>
+      {caption && (
+        <figcaption className="pt-2 text-[12px] leading-[1.5] text-meta">{caption}</figcaption>
+      )}
+    </figure>
+  );
+}
+
 /** Two or three images side by side (stacked on phones) under one caption,
     each on its own white panel of the same shape, gapped like the gallery. */
 export function FigureGrid({
